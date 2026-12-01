@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Window snapping: move the frontmost window of any app to the left, right, top or bottom half of its screen, or make it fill the screen (menu bar and Dock stay visible; not macOS full screen). Set a shortcut for each in Settings → Windows.
+- Press a half again to move the window to the next screen in that direction; press Fill screen again to move it to the next screen.
+
 ## 0.2.6
 
 - Closing an app's last window from the switcher now also quits apps that hide that window instead of closing it (like Claude), and does so in about a quarter of a second instead of two.
