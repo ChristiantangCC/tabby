@@ -49,11 +49,18 @@ While you tab, the selected window's real spot on screen stays bright and gets a
 
 The screenshots use made-up apps. Run `.build/release/Tabby --demo -layout deck` to see the same demo.
 
+## Window snapping
+
+Move the frontmost window of any app to the left, right, top or bottom half of its screen, or make it fill the screen (the menu bar and Dock stay visible; it isn't macOS full screen). Set a shortcut for each in Settings → Windows; none are set until you record one.
+
+Press a half again to move the window to the next screen in that direction (left half again → right half of the screen to the left). Press Fill screen again to move it to the next screen.
+
 ## Settings
 
 - **Layout:** one of the six above, plus size, animation speed, window titles and the on-screen highlight
 - **Appearance:** light, dark or system; glass, solid or frameless surface; accent colour; dim the screen behind
 - **Shortcut:** ⌥Tab by default. Click it in Settings and press a new one.
+- **Windows:** a shortcut for each window-snapping action.
 
 While the switcher is open: ⇧ goes backwards, arrow keys move, esc cancels, and releasing the modifier switches.
 

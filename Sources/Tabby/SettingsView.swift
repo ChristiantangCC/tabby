@@ -3,7 +3,7 @@ import ServiceManagement
 import ScreenCaptureKit
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case layout, appearance, general
+    case layout, appearance, windows, general
 
     var id: String { rawValue }
 
@@ -11,6 +11,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .layout: "Layout"
         case .appearance: "Appearance"
+        case .windows: "Windows"
         case .general: "General"
         }
     }
@@ -19,6 +20,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .layout: "Pick how windows are arranged, and how big."
         case .appearance: "Theme, material and accent colour."
+        case .windows: "Snap the frontmost window with your own shortcuts."
         case .general: "Permissions, startup and shortcuts."
         }
     }
@@ -27,6 +29,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .layout: "square.grid.2x2"
         case .appearance: "paintpalette"
+        case .windows: "rectangle.split.2x1"
         case .general: "gearshape"
         }
     }
@@ -161,6 +164,7 @@ struct SettingsView: View {
                 switch page {
                 case .layout: layoutPage
                 case .appearance: appearancePage
+                case .windows: WindowsPage(accent: accent)
                 case .general: generalPage
                 }
             }
@@ -680,7 +684,7 @@ private struct ShortcutRecorder: View {
                 NSSound.beep()
                 return nil
             }
-            shortcut = Shortcut(keyCode: Int64(event.keyCode), modifiers: modifiers, keyLabel: Self.label(for: event))
+            shortcut = Shortcut(keyCode: Int64(event.keyCode), modifiers: modifiers, keyLabel: keyLabel(for: event))
             shortcut.save()
             stop()
             return nil
@@ -696,18 +700,196 @@ private struct ShortcutRecorder: View {
         monitor = nil
     }
 
-    private static func label(for event: NSEvent) -> String {
-        switch event.keyCode {
-        case 48: "⇥"
-        case 49: "Space"
-        case 36: "↩"
-        case 51: "⌫"
-        case 123: "←"
-        case 124: "→"
-        case 125: "↓"
-        case 126: "↑"
-        default: event.charactersIgnoringModifiers?.uppercased() ?? "?"
+}
+
+/// What a key cap shows for the key in `event`, ignoring modifiers (so ⇧1 shows 1, not !).
+private func keyLabel(for event: NSEvent) -> String {
+    switch event.keyCode {
+    case 48: "⇥"
+    case 49: "Space"
+    case 36: "↩"
+    case 76: "⌤"
+    case 51: "⌫"
+    case 117: "⌦"
+    case 53: "⎋"
+    case 123: "←"
+    case 124: "→"
+    case 125: "↓"
+    case 126: "↑"
+    case 115: "↖"
+    case 119: "↘"
+    case 116: "⇞"
+    case 121: "⇟"
+    case 122: "F1"
+    case 120: "F2"
+    case 99: "F3"
+    case 118: "F4"
+    case 96: "F5"
+    case 97: "F6"
+    case 98: "F7"
+    case 100: "F8"
+    case 101: "F9"
+    case 109: "F10"
+    case 103: "F11"
+    case 111: "F12"
+    default:
+        (event.characters(byApplyingModifiers: []) ?? event.charactersIgnoringModifiers)?.uppercased() ?? "?"
+    }
+}
+
+/// One shortcut recorder per window action. None are set until the user records them.
+private struct WindowsPage: View {
+    let accent: Color
+
+    @State private var shortcuts: [WindowAction: Shortcut] = Self.load()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            SettingsGroup(title: "Shortcuts") {
+                ForEach(Array(WindowAction.allCases.enumerated()), id: \.element) { index, action in
+                    if index > 0 { RowDivider() }
+                    HStack(spacing: 10) {
+                        Image(systemName: action.symbol)
+                            .font(.system(size: 15))
+                            .foregroundStyle(accent)
+                            .frame(width: 22)
+                        Text(action.title).font(.system(size: 13))
+                        Spacer()
+                        WindowShortcutRecorder(
+                            accent: accent,
+                            shortcut: shortcuts[action],
+                            record: { record($0, for: action) }
+                        )
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 44)
+                }
+            }
+            Text("Works on the frontmost window of any app, on the screen it's on, leaving room for the menu bar and Dock. Press a half again to move the window to the next screen that way; press Fill screen again to move it to the next screen. Fill screen sizes the window, it doesn't make it full screen.")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// Returns false (and beeps) when the shortcut belongs to the switcher. A shortcut already
+    /// used by another action moves to this one.
+    private func record(_ shortcut: Shortcut?, for action: WindowAction) -> Bool {
+        if let shortcut {
+            let switcher = Shortcut.current
+            if shortcut.keyCode == switcher.keyCode && shortcut.modifiers.subtracting(.maskShift) == switcher.modifiers {
+                NSSound.beep()
+                return false
+            }
+            for other in WindowAction.allCases where other != action && shortcuts[other].map(\.combo) == shortcut.combo {
+                other.setShortcut(nil)
+            }
+        }
+        action.setShortcut(shortcut)
+        shortcuts = Self.load()
+        return true
+    }
+
+    private static func load() -> [WindowAction: Shortcut] {
+        var result: [WindowAction: Shortcut] = [:]
+        for action in WindowAction.allCases {
+            result[action] = action.shortcut
+        }
+        return result
+    }
+}
+
+private extension Shortcut {
+    /// Key and modifiers, without the label.
+    var combo: [UInt64] { [UInt64(keyCode), modifiers.rawValue] }
+}
+
+/// Click, then press the combo. It needs ⌃, ⌥ or ⌘ (⇧ may be added). Esc cancels, × clears.
+private struct WindowShortcutRecorder: View {
+    let accent: Color
+    let shortcut: Shortcut?
+    let record: (Shortcut?) -> Bool
+
+    @State private var recording = false
+    @State private var monitor: Any?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(action: { recording ? stop() : start() }) {
+                HStack(spacing: 4) {
+                    if recording {
+                        Text("Press a shortcut…")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                    } else if let shortcut {
+                        ForEach(shortcut.display, id: \.self) { KeyCap($0) }
+                    } else {
+                        Text("Record Shortcut")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(minWidth: 140, minHeight: 28)
+                .padding(.horizontal, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(recording ? accent.opacity(0.15) : Color.primary.opacity(0.06))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(recording ? accent : Color.primary.opacity(0.12), lineWidth: recording ? 2 : 1)
+                )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(recording ? "Press esc to cancel" : "Click to record a shortcut")
+
+            Button {
+                _ = record(nil)
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+            }
+            .buttonStyle(.borderless)
+            .help("Remove shortcut")
+            .opacity(shortcut != nil && !recording ? 1 : 0)
+            .disabled(shortcut == nil || recording)
+        }
+        .onDisappear(perform: stop)
+    }
+
+    private func start() {
+        recording = true
+        HotKeys.shared.paused = true
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            var modifiers: CGEventFlags = []
+            if flags.contains(.control) { modifiers.insert(.maskControl) }
+            if flags.contains(.option) { modifiers.insert(.maskAlternate) }
+            if flags.contains(.command) { modifiers.insert(.maskCommand) }
+
+            if event.keyCode == 53 && modifiers.isEmpty {
+                stop()
+                return nil
+            }
+            guard !modifiers.isEmpty else {
+                NSSound.beep()
+                return nil
+            }
+            if flags.contains(.shift) { modifiers.insert(.maskShift) }
+            let new = Shortcut(keyCode: Int64(event.keyCode), modifiers: modifiers, keyLabel: keyLabel(for: event))
+            if record(new) { stop() }
+            return nil
+        }
+    }
+
+    private func stop() {
+        recording = false
+        HotKeys.shared.paused = false
+        if let monitor {
+            NSEvent.removeMonitor(monitor)
+        }
+        monitor = nil
     }
 }
 

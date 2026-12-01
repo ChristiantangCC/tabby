@@ -112,11 +112,12 @@ struct Shortcut: Equatable {
         defaults.set(keyLabel, forKey: Prefs.shortcutLabel)
     }
 
-    /// Key caps in the standard macOS order: ⌃ ⌥ ⌘ then the key.
+    /// Key caps in the standard macOS order: ⌃ ⌥ ⇧ ⌘ then the key (⇧ only in window shortcuts).
     var display: [String] {
         var caps: [String] = []
         if modifiers.contains(.maskControl) { caps.append("⌃") }
         if modifiers.contains(.maskAlternate) { caps.append("⌥") }
+        if modifiers.contains(.maskShift) { caps.append("⇧") }
         if modifiers.contains(.maskCommand) { caps.append("⌘") }
         return caps + [keyLabel]
     }

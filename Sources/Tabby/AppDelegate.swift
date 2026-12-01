@@ -124,6 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         keys.onCommit = { [unowned self] in switcher.commit() }
         keys.onCancel = { [unowned self] in switcher.cancel() }
         keys.onModifiersDown = { [unowned self] in switcher.prewarm() }
+        keys.onWindowAction = { action in WindowMover.shared.perform(action) }
         switcher.localWindows = { [weak self] in
             guard let window = self?.settingsWindow, window.isVisible || window.isMiniaturized else { return [] }
             return [window]

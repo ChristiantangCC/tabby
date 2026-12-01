@@ -1,7 +1,8 @@
 import Cocoa
 
-/// Switcher shortcut (⌥Tab by default) handled through a session event tap (needs Accessibility).
-/// While the switcher is open it swallows every key, so nothing leaks to the app underneath.
+/// Switcher shortcut (⌥Tab by default) and window-snapping shortcuts, handled through a session
+/// event tap (needs Accessibility). While the switcher is open it swallows every key, so nothing
+/// leaks to the app underneath.
 final class HotKeys {
     static let shared = HotKeys()
 
@@ -11,6 +12,7 @@ final class HotKeys {
     var onCommit: () -> Void = {}
     var onCancel: () -> Void = {}
     var onModifiersDown: () -> Void = {}
+    var onWindowAction: (WindowAction) -> Void = { _ in }
     /// Set while Settings records a new shortcut, so the old one doesn't fire.
     var paused = false
     private var modifiersHeld = false
@@ -87,6 +89,15 @@ final class HotKeys {
                     onStep(backwards ? -1 : 1)
                 } else {
                     onOpen(backwards)
+                }
+                return nil
+            }
+
+            if !active, let action = WindowAction.matching(keyCode: code, flags: flags) {
+                // Holding the keys would otherwise bounce the window from screen to screen.
+                if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
+                    // Run after the tap returns, so slow apps can't stall keyboard input.
+                    DispatchQueue.main.async { [weak self] in self?.onWindowAction(action) }
                 }
                 return nil
             }
