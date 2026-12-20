@@ -51,13 +51,13 @@ func stripe(from: NSPoint, to: NSPoint, width: CGFloat, _ stroke: NSColor) {
 }
 
 func drawIcon() {
-    // Background squircle on Apple's 824pt icon grid.
+    // Dark graphite squircle on Apple's 824pt icon grid.
     let plate = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 185, yRadius: 185)
     withShadow(color(0, 0.35), blur: 30, dy: -12) { color(0).setFill(); plate.fill() }
-    NSGradient(starting: color(0x6E7CFF), ending: color(0x3A2FB8))!.draw(in: plate, angle: -90)
+    NSGradient(starting: color(0x3A3A40), ending: color(0x121214))!.draw(in: plate, angle: -90)
     NSGraphicsContext.current?.saveGraphicsState()
     plate.addClip()
-    NSGradient(starting: color(0xFFFFFF, 0.18), ending: color(0xFFFFFF, 0))!
+    NSGradient(starting: color(0xFFFFFF, 0.10), ending: color(0xFFFFFF, 0))!
         .draw(in: NSRect(x: 100, y: 560, width: 824, height: 364), angle: -90)
     NSGraphicsContext.current?.restoreGraphicsState()
 
@@ -66,7 +66,7 @@ func drawIcon() {
     let window = NSBezierPath(roundedRect: frame, xRadius: 64, yRadius: 64)
     let leftEar = [NSPoint(x: 236, y: 660), NSPoint(x: 274, y: 842), NSPoint(x: 414, y: 700)]
     let rightEar = leftEar.map { NSPoint(x: 1024 - $0.x, y: $0.y) }
-    withShadow(color(0x140A60, 0.55), blur: 36, dy: -16) {
+    withShadow(color(0, 0.6), blur: 36, dy: -16) {
         color(0xFFFFFF).setFill()
         color(0xFFFFFF).setStroke()
         for ear in [leftEar, rightEar] {
