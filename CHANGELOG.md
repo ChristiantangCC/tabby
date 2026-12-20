@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- New dark app icon: the tabby cat now sits on a dark graphite background instead of purple, so it fits in better in Finder, the Dock and Settings.
+
 ## 0.3.0
 
 - Window snapping: move the frontmost window of any app to the left, right, top or bottom half of its screen, or make it fill the screen (menu bar and Dock stay visible; not macOS full screen). Set a shortcut for each in Settings → Windows.
